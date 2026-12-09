@@ -1,0 +1,1 @@
+pyinstaller --onedir --windowed --name CameraApp --add-binary "C:\YOUR_LOCAL_PROJECT\MyApp\.venv\Lib\site-packages\snap7\lib\snap7.dll;." --add-binary "C:\YOUR_LOCAL_PROJECT\MyApp\.venv\Lib\site-packages\lap\_lapjv.cp313-win_amd64.pyd;lap" --hidden-import=lap App.py

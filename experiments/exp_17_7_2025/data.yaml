@@ -1,0 +1,13 @@
+path: YOUR_EXPERIMENT_ROOT/dataset2
+train: images/train # train images
+val: images/val # val images 
+test: # test images 
+
+# Classes
+names:
+  0: Defect
+  1: M10
+  2: M12
+  3: M14
+  4: Nuts
+
