@@ -1,34 +1,100 @@
 # Industrial Nut Sorting with YOLO11 Segmentation
 
-**Graduation team project | Mechatronics Engineering | July 2025**
+**Graduation team project | Mechatronics Engineering | Hanoi University of Science and Technology | July 2025**
 
-A computer vision prototype for sorting metal nuts on a conveyor by size category and defect class. The project connects instance segmentation and object tracking to a desktop application and industrial PLC communication.
+An industrial computer vision prototype that classifies metal nuts by size and defect category, tracks them on a conveyor, and connects AI inference to a desktop operator interface and Siemens S7-1200 PLC control. The project covers the full applied AI workflow, from dataset preparation to model training and hardware integration.
 
-> This repository is a curated portfolio archive of a university team project. The figures and metrics below are preserved from the original July 2025 experiments. The system has not been rerun for this portfolio release. The dataset, model checkpoints and full PLC project are not included.
+**Tech stack:** Python · OpenCV · NumPy · YOLO11n-seg · ByteTrack · PySide6 / Qt Designer · QThread · Snap7 · Siemens S7-1200 · TIA Portal
 
-## Validation prediction examples
+> This repository is a portfolio archive of a university team project. The screenshots, test images and metrics are from the original July 2025 work. The application and hardware have not been rerun for this portfolio release. The dataset, model checkpoints and full PLC project are not included.
 
-![Historical validation predictions from 17 July 2025](experiments/exp_17_7_2025/val_batch1_pred.jpg)
+## Project overview
 
-*Saved validation output from the original training run, not a newly recorded demonstration.*
+The goal was to automate the sorting of nuts on a conveyor. A camera supplies frames to a Python application, which performs instance segmentation and object tracking. When an eligible object enters the activation zone, the software determines a classification event and can send a signal to the PLC. The PLC combines classification signals with sensor inputs to control pneumatic actuators.
 
-## Technical approach
+![Original validation prediction examples](experiments/exp_17_7_2025/val_batch1_pred.jpg)
 
-- **Instance segmentation:** Ultralytics YOLO11n-seg; masks help represent nut geometry, including internal openings.
-- **Annotation preprocessing:** parent-child polygon containment checks, opposite contour orientation, nearest vertex search and contour bridging for objects with holes.
-- **Object tracking:** ByteTrack associates objects with track IDs across frames; the application checks a central activation band and stores counted IDs to reduce duplicate triggers.
-- **Application:** Python, OpenCV, NumPy, PySide6 and QThread for camera/video handling, model inference and the desktop interface.
-- **Industrial integration:** Snap7 communication with Siemens S7-1200 PLC; the original sorting prototype uses conveyor and pneumatic actuator logic.
+*Saved validation predictions from 17 July 2025; not an independent test or a new live demonstration.*
+
+## Desktop application (HMI)
+
+I designed the Windows operator interface using Qt Designer and implemented its application logic in Python with PySide6. The interface was intended to let users configure and operate the sorting system without changing source code.
+
+![Original main window design in Qt Designer](docs/images/main-window-designer.png)
+
+*Original main-window design screenshot from the project report (Figure 27). This is a design-time view, not a screenshot of live inference.*
+
+| Module | Functionality |
+| --- | --- |
+| Camera | Camera selection, resolution settings, image capture and video recording |
+| PLC | Connection configuration using IP, rack and slot; connection status |
+| Conveyor | Start/stop commands and configured PLC addresses |
+| Classification | Load/configure a model, select recorded video for test mode, start/stop classification |
+| Display and results | Camera/video preview, cropped object ROI, result information and application logs |
+
+### Configurable model and PLC mapping
+
+<img src="docs/images/settings-dialog-designer.png" alt="Original classification settings dialog" width="352">
+
+*Original settings-dialog design from the project report (Figure 41).*
+
+The settings dialog supports selecting the model, mapping class IDs to PLC data-block addresses and display colors, setting a default sending address, and configuring the tracker ID/reset behavior. Camera handling and classification use `QThread` workers in the original code.
+
+## Computer vision pipeline
 
 ```mermaid
 flowchart TD
     A[Camera or recorded video] --> B[YOLO11 instance segmentation]
     B --> C[ByteTrack object tracking]
     C --> D[Activation zone and class logic]
-    D --> E[PySide6 interface]
+    D --> E[PySide6 interface and logs]
     D --> F[Snap7 PLC communication]
-    F --> G[Conveyor sorting mechanism]
+    F --> G[Siemens S7-1200]
+    H[Conveyor sensors] --> G
+    G --> I[Pneumatic sorting actuators]
 ```
+
+### 1. Dataset preparation and polygon preprocessing
+
+Images were collected from recorded video, annotated with object polygons, and organized into YOLO-format training and validation datasets. Metal nuts have internal openings, which require special care when representing an object using a single polygon contour.
+
+I implemented a preprocessing approach that identifies nested polygons, aligns the contour orientations, finds the closest pair of vertices and bridges the inner and outer contours. The resulting polygon can be rasterized into a mask that retains the internal opening.
+
+![Original polygon merging illustration](docs/images/polygon-bridging.png)
+
+![Original contour and binary mask visualization](docs/images/polygon-mask.png)
+
+*Original preprocessing illustrations from the project report (Figures 9 and 10).* See [`polygon_merge.py`](data_handle/Handle_Polygon_with_holes/polygon_merge.py) and [`Tools.py`](data_handle/Handle_Polygon_with_holes/Tools.py).
+
+### 2. Instance segmentation
+
+Two YOLO11n-seg experiments were conducted on Google Colab using a T4 GPU. The second archived dataset contains 681 images across five classes. Training and validation curves, saved predictions and configuration files are preserved in `experiments/`.
+
+### 3. Object tracking and sorting events
+
+![Original tracked M14 nut near the activation line](docs/images/tracking-example.png)
+
+*Original tracking example from the project presentation (slide 9), showing class M14, Track ID 20 and the horizontal activation line.*
+
+ByteTrack associates detections across frames. The application checks whether the center of a detected bounding box is inside a narrow band around the horizontal center of the image, uses a set of processed track IDs to reduce repeated triggers, and returns class information for downstream handling.
+
+### 4. Industrial PLC integration
+
+The application communicates with a Siemens S7-1200 PLC through Snap7. In the original prototype, PLC Ladder logic combines the classification events with sensor signals and uses FIFO queues to coordinate pneumatic sorting actions as objects move along the conveyor. The full PLC project is not included in this archive.
+
+## My contributions
+
+As a member of the graduation project team, I directly worked on:
+
+- Image collection, annotation, dataset preprocessing and splitting.
+- Polygon preprocessing for objects with internal holes.
+- YOLO11 instance segmentation training, evaluation and model selection.
+- Object tracking with ByteTrack and track-ID-based classification logic.
+- Python application development using OpenCV, NumPy and PySide6; GUI design with Qt Designer and multithreading with QThread.
+- Python–PLC communication using Snap7 and Siemens S7-1200 Ladder programming.
+- System installation and practical testing.
+
+This was a team project; mechanical design is not claimed as my individual contribution.
 
 ## Historical training experiments
 
@@ -81,11 +147,10 @@ The values are the final-epoch **mask metrics** (`metrics/...(M)`) from the arch
 
 ## Next steps
 
-1. Rebuild a reproducible segmentation training and inference environment.
-2. Audit the original capture groups and re-split data before augmentation.
+1. Rebuild a reproducible training and inference environment and record a fresh desktop application demo.
+2. Audit original capture groups and split by source before augmentation.
 3. Evaluate on unseen captures and test multiple simultaneous sorting events.
-4. Record a new demo when hardware or suitable test media is available.
 
 ## Attribution
 
-University team project, July 2025. Individual contributions and permission to publish should be confirmed with the project contributors before public release. No license for redistribution is asserted by this archive. Third-party libraries retain their respective licenses.
+University team project, July 2025. Historical UI and polygon images are extracted from `Project_RP_DATN.docx`; the tracking screenshot is from `Slide.pptx` (slide 9). The figures and saved experiment outputs are presented as archival evidence, not newly generated results. Public distribution requires permission from the relevant project contributors. No license for redistribution is asserted by this archive; third-party libraries retain their respective licenses.
