@@ -12,17 +12,25 @@ An industrial computer vision prototype that classifies metal nuts by size and d
 
 The goal was to automate the sorting of nuts on a conveyor. A camera supplies frames to a Python application, which performs instance segmentation and object tracking. When an eligible object enters the activation zone, the software determines a classification event and can send a signal to the PLC. The PLC combines classification signals with sensor inputs to control pneumatic actuators.
 
-![Original validation prediction examples](experiments/exp_17_7_2025/val_batch1_pred.jpg)
+<p align="center">
+  <img src="experiments/exp_17_7_2025/val_batch1_pred.jpg" alt="Original validation prediction examples">
+</p>
 
-*Saved validation predictions from 17 July 2025; not an independent test or a new live demonstration.*
+<p align="center">
+  <em>Saved validation predictions from 17 July 2025; not an independent test or a new live demonstration.</em>
+</p>
 
 ## Desktop application (HMI)
 
 I designed the Windows operator interface using Qt Designer and implemented its application logic in Python with PySide6. The interface was intended to let users configure and operate the sorting system without changing source code.
 
-![Original main window design in Qt Designer](docs/images/main-window-designer.png)
+<p align="center">
+  <img src="docs/images/main-window-designer.png" alt="Original main window design in Qt Designer">
+</p>
 
-*Original main-window design screenshot from the project report (Figure 27). This is a design-time view, not a screenshot of live inference.*
+<p align="center">
+  <em>Original main-window design screenshot from the project report (Figure 27). This is a design-time view, not a screenshot of live inference.</em>
+</p>
 
 | Module | Functionality |
 | --- | --- |
@@ -34,9 +42,13 @@ I designed the Windows operator interface using Qt Designer and implemented its 
 
 ### Configurable model and PLC mapping
 
-<img src="docs/images/settings-dialog-designer.png" alt="Original classification settings dialog" width="352">
+<p align="center">
+  <img src="docs/images/settings-dialog-designer.png" alt="Original classification settings dialog" width="352">
+</p>
 
-*Original settings-dialog design from the project report (Figure 41).*
+<p align="center">
+  <em>Original settings-dialog design from the project report (Figure 41).</em>
+</p>
 
 The settings dialog supports selecting the model, mapping class IDs to PLC data-block addresses and display colors, setting a default sending address, and configuring the tracker ID/reset behavior. Camera handling and classification use `QThread` workers in the original code.
 
@@ -60,11 +72,19 @@ Images were collected from recorded video, annotated with object polygons, and o
 
 I implemented a preprocessing approach that identifies nested polygons, aligns the contour orientations, finds the closest pair of vertices and bridges the inner and outer contours. The resulting polygon can be rasterized into a mask that retains the internal opening.
 
-![Original polygon merging illustration](docs/images/polygon-bridging.png)
+<p align="center">
+  <img src="docs/images/polygon-bridging.png" alt="Original polygon merging illustration">
+</p>
 
-![Original contour and binary mask visualization](docs/images/polygon-mask.png)
+<p align="center">
+  <img src="docs/images/polygon-mask.png" alt="Original contour and binary mask visualization">
+</p>
 
-*Original preprocessing illustrations from the project report (Figures 9 and 10).* See [`polygon_merge.py`](data_handle/Handle_Polygon_with_holes/polygon_merge.py) and [`Tools.py`](data_handle/Handle_Polygon_with_holes/Tools.py).
+<p align="center">
+  <em>Original preprocessing illustrations from the project report (Figures 9 and 10).</em>
+</p>
+
+See [`polygon_merge.py`](data_handle/Handle_Polygon_with_holes/polygon_merge.py) and [`Tools.py`](data_handle/Handle_Polygon_with_holes/Tools.py).
 
 ### 2. Instance segmentation
 
@@ -72,9 +92,13 @@ Two YOLO11n-seg experiments were conducted on Google Colab using a T4 GPU. The s
 
 ### 3. Object tracking and sorting events
 
-![Original tracked M14 nut near the activation line](docs/images/tracking-example.png)
+<p align="center">
+  <img src="docs/images/tracking-example.png" alt="Original tracked M14 nut near the activation line">
+</p>
 
-*Original tracking example from the project presentation (slide 9), showing class M14, Track ID 20 and the horizontal activation line.*
+<p align="center">
+  <em>Original tracking example from the project presentation (slide 9), showing class M14, Track ID 20 and the horizontal activation line.</em>
+</p>
 
 ByteTrack associates detections across frames. The application checks whether the center of a detected bounding box is inside a narrow band around the horizontal center of the image, uses a set of processed track IDs to reduce repeated triggers, and returns class information for downstream handling.
 
@@ -82,9 +106,11 @@ ByteTrack associates detections across frames. The application checks whether th
 
 The application communicates with a Siemens S7-1200 PLC through Snap7. In the original prototype, PLC Ladder logic combines the classification events with sensor signals and uses FIFO queues to coordinate pneumatic sorting actions as objects move along the conveyor. The full PLC project is not included in this archive.
 
-## My contributions
+## My Contributions
 
-As a member of the graduation project team, I directly worked on:
+This graduation project was developed by a two-member team. I was responsible for the entire computer vision pipeline, AI model development, desktop application, and PLC programming.
+
+My contributions included:
 
 - Image collection, annotation, dataset preprocessing and splitting.
 - Polygon preprocessing for objects with internal holes.
@@ -94,7 +120,7 @@ As a member of the graduation project team, I directly worked on:
 - Python–PLC communication using Snap7 and Siemens S7-1200 Ladder programming.
 - System installation and practical testing.
 
-This was a team project; mechanical design is not claimed as my individual contribution.
+My teammate was responsible for mechanical design and electrical wiring.
 
 ## Historical training experiments
 
@@ -119,11 +145,15 @@ The values are the final-epoch **mask metrics** (`metrics/...(M)`) from the arch
 
 ### Training curves
 
-![Historical training and validation curves](experiments/exp_17_7_2025/results.png)
+<p align="center">
+  <img src="experiments/exp_17_7_2025/results.png" alt="Historical training and validation curves">
+</p>
 
 ### Confusion matrix
 
-![Historical confusion matrix](experiments/exp_17_7_2025/confusion_matrix.png)
+<p align="center">
+  <img src="experiments/exp_17_7_2025/confusion_matrix.png" alt="Historical confusion matrix">
+</p>
 
 ## Source code map
 
